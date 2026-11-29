@@ -1164,7 +1164,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         mConnectivityManager = cm;
         mNetworkCallback = callback;
         try {
-            cm.registerDefaultNetworkCallback(callback);
+            com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.registerDefaultNetworkCallback(cm, callback);
         } catch (RuntimeException e) { // e.g. TOO_MANY_REQUESTS or a restricted OEM build
             callback.cancel();
             Utils.removeCallbacks(callback);
@@ -1318,7 +1318,7 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         Utils.removeCallbacks(callback, mScheduledRetry);
         if (mConnectivityManager != null && callback != null) {
             try {
-                mConnectivityManager.unregisterNetworkCallback(callback);
+                com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.unregisterNetworkCallback(mConnectivityManager, callback);
             } catch (RuntimeException e) { // never registered / already unregistered
                 Log.e(TAG, "Failed to unregister connectivity retry: %s", e.getMessage());
             }

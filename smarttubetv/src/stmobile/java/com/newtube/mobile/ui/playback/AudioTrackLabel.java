@@ -26,7 +26,7 @@ final class AudioTrackLabel {
     }
 
     static String format(Context context, String raw) {
-        Locale uiLocale = context.getResources().getConfiguration().getLocales().get(0);
+        Locale uiLocale = com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.primaryLocale(context.getResources().getConfiguration());
         return format(raw, uiLocale, icuNames(uiLocale),
                 context.getString(R.string.mobile_audio_role_original),
                 context.getString(R.string.mobile_audio_role_dubbed),
@@ -40,6 +40,14 @@ final class AudioTrackLabel {
      * "Chinese (Simplified)".
      */
     static Function<Locale, String> icuNames(Locale uiLocale) {
+        if (android.os.Build.VERSION.SDK_INT < 24) { // ANDROID6: android.icu is API 24+
+            return locale -> locale.getDisplayName(uiLocale);
+        }
+        return icuNames24(uiLocale);
+    }
+
+    @android.annotation.TargetApi(24)
+    private static Function<Locale, String> icuNames24(Locale uiLocale) {
         android.icu.text.LocaleDisplayNames names = android.icu.text.LocaleDisplayNames.getInstance(uiLocale);
         return names::localeDisplayName;
     }

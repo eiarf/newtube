@@ -255,7 +255,9 @@ final class MediaPathRouting {
                         .getSubscriptionId();
             }
             if (subId < 0) {
-                subId = android.telephony.SubscriptionManager.getDefaultDataSubscriptionId();
+                // ANDROID6: no per-subscription API below 24; the default TelephonyManager is used
+                subId = android.os.Build.VERSION.SDK_INT >= 24
+                        ? android.telephony.SubscriptionManager.getDefaultDataSubscriptionId() : 0;
             }
             if (subId < 0) {
                 return null;
@@ -265,7 +267,9 @@ final class MediaPathRouting {
             if (telephony == null) {
                 return null;
             }
-            telephony = telephony.createForSubscriptionId(subId);
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                telephony = telephony.createForSubscriptionId(subId);
+            }
             if (telephony == null) {
                 return null;
             }

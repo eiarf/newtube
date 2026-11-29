@@ -303,7 +303,7 @@ public final class DiagnosticLog {
                 .append("), build ").append(Build.DISPLAY).append(", ").append(Build.ID).append('\n');
         header.append("Locale: ").append(Locale.getDefault().toLanguageTag()).append('\n');
         header.append("Process uptime: ")
-                .append((SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()) / 1000)
+                .append((SystemClock.elapsedRealtime() - com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.processStartElapsedRealtime()) / 1000)
                 .append(" s\n");
         header.append("Account: ").append(signedInState()).append('\n');
         header.append("Network: ").append(NetPath.networkSnapshot(context)).append('\n');

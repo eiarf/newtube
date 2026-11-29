@@ -88,7 +88,7 @@ public final class DefaultNetworkRecoveryWatcher {
         mCallback = callback;
         mConnectivityManager = cm;
         try {
-            cm.registerDefaultNetworkCallback(callback);
+            com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.registerDefaultNetworkCallback(cm, callback);
         } catch (RuntimeException e) { // e.g. TOO_MANY_REQUESTS or a restricted OEM build
             callback.cancel();
             Utils.removeCallbacks(callback);
@@ -112,7 +112,7 @@ public final class DefaultNetworkRecoveryWatcher {
         Utils.removeCallbacks(callback);
         if (cm != null) {
             try {
-                cm.unregisterNetworkCallback(callback);
+                com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.unregisterNetworkCallback(cm, callback);
             } catch (RuntimeException e) { // never registered / already unregistered
                 Log.e(TAG, "Failed to unregister %s network callback: %s", mLogTag, e.getMessage());
             }

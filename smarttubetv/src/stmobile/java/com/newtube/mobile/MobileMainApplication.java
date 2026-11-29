@@ -1035,7 +1035,7 @@ public class MobileMainApplication extends MainApplication {
         }
 
         try {
-            manager.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+            com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.registerDefaultNetworkCallback(manager, new ConnectivityManager.NetworkCallback() {
                 private Network mCurrent;
                 private boolean mSeenFirst;
 

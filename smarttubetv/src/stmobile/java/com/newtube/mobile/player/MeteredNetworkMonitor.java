@@ -125,7 +125,7 @@ final class MeteredNetworkMonitor {
         registerDataSaverReceiver(context, cm);
         try {
             update(isMetered(cm.getNetworkCapabilities(cm.getActiveNetwork())), "start");
-            cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+            com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.registerDefaultNetworkCallback(cm, new ConnectivityManager.NetworkCallback() {
                 @Nullable private Network mCurrent;
 
                 @Override
@@ -179,11 +179,11 @@ final class MeteredNetworkMonitor {
      */
     private static void registerDataSaverReceiver(Context context, final ConnectivityManager cm) {
         try {
-            sDataSaver = isDataSaverOn(cm.getRestrictBackgroundStatus());
+            sDataSaver = isDataSaverOn(restrictBackgroundStatus(cm));
             BroadcastReceiver receiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context c, Intent intent) {
-                    updateDataSaver(isDataSaverOn(cm.getRestrictBackgroundStatus()));
+                    updateDataSaver(isDataSaverOn(restrictBackgroundStatus(cm)));
                 }
             };
             // System broadcast; RECEIVER_NOT_EXPORTED still receives it (API 34+ wants a flag).
@@ -197,6 +197,12 @@ final class MeteredNetworkMonitor {
     }
 
     /** Pure: only ENABLED restricts this app; WHITELISTED ("unrestricted data") and DISABLED do not. */
+    /** ANDROID6: Data Saver (and getRestrictBackgroundStatus) arrived in API 24; off before that. */
+    private static int restrictBackgroundStatus(ConnectivityManager cm) {
+        return android.os.Build.VERSION.SDK_INT >= 24 ? cm.getRestrictBackgroundStatus()
+                : 1 /* RESTRICT_BACKGROUND_STATUS_DISABLED */;
+    }
+
     static boolean isDataSaverOn(int restrictBackgroundStatus) {
         return restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED;
     }

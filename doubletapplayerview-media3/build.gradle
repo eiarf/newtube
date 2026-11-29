@@ -12,7 +12,7 @@ android {
     compileSdk = project.ext.compileSdkVersion
 
     defaultConfig {
-        minSdk = 24 // media3 1.10.x floor is 23; consumed only by the stmobile flavor (also minSdk 24)
+        minSdk = 23 // media3 1.10.x floor is 23; consumed only by the stmobile flavor (also minSdk 24)
         targetSdk = project.ext.targetSdkVersion
         versionCode 40001
         versionName '1.0.4'

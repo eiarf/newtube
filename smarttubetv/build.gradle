@@ -171,7 +171,8 @@ android {
         buildConfigField "boolean", "BENCHMARK", "false"
         // NEWTUBE(fdroid): -Pfdroid turns the in-app updater off - F-Droid delivers the updates, and
         // its inclusion policy forbids self-updates that aren't an explicit opt-in.
-        buildConfigField "boolean", "IN_APP_UPDATES", project.hasProperty('fdroid') ? "false" : "true"
+        // ANDROID6: in-app updater off - upstream APKs need Android 7+ and use another signing key
+        buildConfigField "boolean", "IN_APP_UPDATES", "false"
 
         // The content of Universal apk
         ndk {
@@ -308,7 +309,7 @@ android {
             // arch-"n" launcher mark (Catalan for "arch"). This ID is permanent once released;
             // do not couple it to the marketing name. See docs/gtm + the legal-risk memo.
             applicationId "io.github.aleixrodriala.arc"
-            minSdk = 24 // media3 1.10.x floor is 23; 24 = project-wide minimum
+            minSdk = 23 // ANDROID6: media3 1.10.x floor is 23; 24 = project-wide minimum
             targetSdk = project.ext.targetSdkVersion
             // NewTube versions independently of upstream SmartTube (defaultConfig carries the
             // fork-point 31.97/2387). versionCode starts at 10000 - above upstream's code so
@@ -463,7 +464,7 @@ configurations {
     sabrProofProtoc
 }
 dependencies {
-    sabrProofProtoc 'com.google.protobuf:protoc:3.22.3:linux-x86_64@exe'
+    sabrProofProtoc 'com.google.protobuf:protoc:3.22.3:' + (System.getProperty('os.name').toLowerCase().contains('windows') ? 'windows-x86_64' : (System.getProperty('os.name').toLowerCase().contains('mac') ? 'osx-x86_64' : 'linux-x86_64')) + '@exe'
 }
 def sabrProofProtoRoot = file('src/androidTest/proto')
 def sabrProofGeneratedJava = layout.buildDirectory.dir('generated/sabrProof/java')

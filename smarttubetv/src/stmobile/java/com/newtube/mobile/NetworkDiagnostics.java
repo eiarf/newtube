@@ -68,7 +68,7 @@ final class NetworkDiagnostics {
 
         try {
             sLastState = NetPath.networkSnapshot(appContext);
-            manager.registerDefaultNetworkCallback(callback);
+            com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.registerDefaultNetworkCallback(manager, callback);
             sManager = manager;
             sCallback = callback;
             NetPath.log("network-monitor started " + sLastState);

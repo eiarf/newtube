@@ -28,6 +28,24 @@ buildscript {
     }
 }
 
+// ANDROID6: minSdk 23 (Android 6.0). Core library desugaring backports java.time,
+// java.util.stream/function/Optional, ConcurrentHashMap extras, java.nio.file etc. that the
+// codebase uses freely (they are API 24/26 framework classes) so they work on Android 6.
+subprojects { p ->
+    ['com.android.application', 'com.android.library'].each { id ->
+        p.pluginManager.withPlugin(id) {
+            p.android.compileOptions.coreLibraryDesugaringEnabled = true
+            p.dependencies.add('coreLibraryDesugaring', 'com.android.tools:desugar_jdk_libs_nio:2.1.5')
+            if (rootProject.hasProperty('newApiLint')) {
+                p.android.lint.checkOnly 'NewApi', 'UnusedAttribute'
+                p.android.lint.abortOnError = false
+                p.android.lint.xmlReport = true
+                p.android.lint.textReport = true
+            }
+        }
+    }
+}
+
 allprojects {
     repositories {
         google()

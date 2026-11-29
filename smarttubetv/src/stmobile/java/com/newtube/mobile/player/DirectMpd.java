@@ -44,7 +44,12 @@ final class DirectMpd {
     /** Thrown by the recorder when the text route must be used instead. */
     static final class Abort extends RuntimeException {
         Abort(String reason) {
-            super(reason, null, false, false);
+            super(reason); // ANDROID6: the (msg, cause, bool, bool) ctor is API 24
+        }
+
+        @Override
+        public synchronized Throwable fillInStackTrace() {
+            return this; // no stack trace, like writableStackTrace=false
         }
     }
 

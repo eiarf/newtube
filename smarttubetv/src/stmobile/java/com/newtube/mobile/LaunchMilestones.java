@@ -48,7 +48,7 @@ public final class LaunchMilestones {
 
     /** Milliseconds since this process was forked. */
     public static long sinceProcessStartMs() {
-        return SystemClock.uptimeMillis() - Process.getStartUptimeMillis();
+        return SystemClock.uptimeMillis() - com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.processStartUptimeMillis();
     }
 
     public static void log(String event) {

@@ -7272,7 +7272,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private List<AudioTrackChoices.Choice> audioTrackChoices() {
         List<FormatItem> audioFormats = mExoPlayerController != null ? getAudioFormats() : null;
         return AudioTrackChoices.from(audioFormats, this::audioTrackLabel,
-                getResources().getConfiguration().getLocales().get(0));
+                com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.primaryLocale(getResources().getConfiguration()));
     }
 
     /** "English (original)"; an untagged track (no language at all) reads "Default". */

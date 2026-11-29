@@ -126,7 +126,7 @@ public class UpdateDownloadService extends Service implements AppUpdates.Listene
 
         if (mForeground) {
             mForeground = false;
-            stopForeground(STOP_FOREGROUND_REMOVE);
+            androidx.core.app.ServiceCompat.stopForeground(this, androidx.core.app.ServiceCompat.STOP_FOREGROUND_REMOVE);
         }
 
         stopSelf();
@@ -143,7 +143,7 @@ public class UpdateDownloadService extends Service implements AppUpdates.Listene
         Log.w(TAG, "foreground time budget used up");
         if (mForeground) {
             mForeground = false;
-            stopForeground(STOP_FOREGROUND_REMOVE);
+            androidx.core.app.ServiceCompat.stopForeground(this, androidx.core.app.ServiceCompat.STOP_FOREGROUND_REMOVE);
         }
         stopSelf();
     }
