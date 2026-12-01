@@ -88,6 +88,7 @@ public class MobileSearchActivity extends MobileActivity
     /** Docks the live player card when a video opened from these results is minimized. */
     private MobileMiniPlayerController mMiniPlayer;
 
+    private View mSearchRoot;
     private EditText mSearchInput;
     private ImageButton mBackButton;
     private ImageButton mClearButton;
@@ -121,6 +122,15 @@ public class MobileSearchActivity extends MobileActivity
     private boolean mTornDown;
     /** Guards against the TextWatcher reacting to programmatic field changes. */
     private boolean mSuppressTextWatcher;
+    /**
+     * ANDROID6/7: true only while the user is actively editing/browsing suggestions. Prior to
+     * Android 9 (API 28, sAlwaysAssignFocus), View.clearFocus() immediately re-focuses the first
+     * focusableInTouchMode view (mSearchInput), which re-triggered OnFocusChangeListener ->
+     * loadSearchTags() right after submitSearch() and covered the loaded results with suggestions.
+     */
+    private boolean mEditingQuery;
+    private boolean mSuppressFocusReload;
+    private boolean mUserTouchingInput;
     /** Debounced suggest reload for the CURRENT field text (one per keystroke burst). */
     private final Runnable mSuggestReload = () -> loadSearchTags(getSearchText());
     /**
@@ -153,6 +163,7 @@ public class MobileSearchActivity extends MobileActivity
         mMicButton.setOnClickListener(v -> startVoiceRecognition());
         // Clear the query, keep editing: focus stays, history rows replace the suggestions.
         mClearButton.setOnClickListener(v -> {
+            mEditingQuery = true;
             setQueryText("");
             showKeyboard();
             loadSearchTags("");
@@ -164,6 +175,7 @@ public class MobileSearchActivity extends MobileActivity
     }
 
     private void bindViews() {
+        mSearchRoot = findViewById(R.id.mobile_search_root);
         mSearchInput = findViewById(R.id.mobile_search_input);
         mBackButton = findViewById(R.id.mobile_search_back);
         mClearButton = findViewById(R.id.mobile_search_clear);
@@ -269,6 +281,7 @@ public class MobileSearchActivity extends MobileActivity
         });
     }
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     private void setupSearchInput() {
         mSearchInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -281,6 +294,7 @@ public class MobileSearchActivity extends MobileActivity
             public void afterTextChanged(Editable s) {
                 syncClearButton();
                 if (!mSuppressTextWatcher) {
+                    mEditingQuery = true;
                     // NEWTUBE(page-load-errors): the "No results for ..." / offline state speaks for
                     // the SUBMITTED query; once the text is edited it would be about the wrong one
                     // (and it showed through an empty suggestion list).
@@ -321,8 +335,25 @@ public class MobileSearchActivity extends MobileActivity
 
         // Tapping back into the field re-opens the suggestion overlay: history when the
         // field is empty, live suggestions for the current text otherwise (YouTube-style).
+        // Guarded by mUserTouchingInput + mEditingQuery so pre-Pie (Android < 9) default
+        // re-focus on clearFocus() cannot re-open suggestions over submitted search results.
+        mSearchInput.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                mUserTouchingInput = true;
+            }
+            return false;
+        });
+        mSearchInput.setOnClickListener(v -> {
+            mUserTouchingInput = false;
+            if (!mEditingQuery) {
+                mEditingQuery = true;
+                loadSearchTags(getSearchText());
+            }
+        });
         mSearchInput.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
+            if (hasFocus && !mSuppressFocusReload && mUserTouchingInput) {
+                mUserTouchingInput = false;
+                mEditingQuery = true;
                 loadSearchTags(getSearchText());
             }
         });
@@ -333,7 +364,7 @@ public class MobileSearchActivity extends MobileActivity
     // ---------------------------------------------------------------------------------
 
     private void loadSearchTags(String query) {
-        if (mTagsProvider == null) {
+        if (mTagsProvider == null || !mEditingQuery) {
             return;
         }
 
@@ -344,8 +375,8 @@ public class MobileSearchActivity extends MobileActivity
         final int generation = ++mSuggestGeneration;
 
         mTagsProvider.search(query, results -> runOnUiThread(() -> {
-            if (generation != mSuggestGeneration) {
-                return; // a newer request is in flight/rendered - this response is stale
+            if (generation != mSuggestGeneration || !mEditingQuery) {
+                return; // a newer request is in flight/rendered, or search was already submitted
             }
             mTagAdapter.setHistoryMode(historyMode);
             mTagAdapter.setTags(results);
@@ -369,7 +400,9 @@ public class MobileSearchActivity extends MobileActivity
         if (tag == null || tag.tag == null) {
             return;
         }
+        mEditingQuery = true;
         setQueryText(tag.tag);
+        showKeyboard();
         loadSearchTags(tag.tag); // setQueryText suppresses the watcher; refresh suggestions manually
     }
 
@@ -429,16 +462,27 @@ public class MobileSearchActivity extends MobileActivity
                 + " chars=" + normalized.length()
                 + " hadFocus=" + (mSearchInput.hasFocus() ? "y" : "n"));
 
-        mSearchInput.removeCallbacks(mSuggestReload); // a pending suggest reload is moot now
-        mSuggestGeneration++;                         // and any in-flight response is stale
         mSubmittedQuery = normalized;
         mPendingFailure = -1;
         mSearchMessage.setVisibility(View.GONE);
+        dismissSuggestions();
+        mPresenter.onSearch(normalized);
+    }
+
+    private void dismissSuggestions() {
+        mEditingQuery = false;
+        mUserTouchingInput = false;
+        mSuppressFocusReload = true;
+        mSearchInput.removeCallbacks(mSuggestReload); // a pending suggest reload is moot now
         hideKeyboard();
+        if (mSearchRoot != null) {
+            mSearchRoot.requestFocus();
+        }
         mSearchInput.clearFocus();
+        mSuppressFocusReload = false;
+        mSuggestGeneration++;                         // and any in-flight response is stale
         mSuggestions.setVisibility(View.GONE);
         mTagAdapter.clearTags();
-        mPresenter.onSearch(normalized);
     }
 
     /** Pure submission predicate kept package-visible for the hardware/IME regression test. */
@@ -446,8 +490,11 @@ public class MobileSearchActivity extends MobileActivity
         boolean imeAction = actionId == EditorInfo.IME_ACTION_SEARCH
                 || actionId == EditorInfo.IME_ACTION_DONE
                 || actionId == EditorInfo.IME_ACTION_GO
-                || actionId == EditorInfo.IME_ACTION_SEND;
-        boolean enterReleased = keyCode == KeyEvent.KEYCODE_ENTER
+                || actionId == EditorInfo.IME_ACTION_SEND
+                || (actionId == EditorInfo.IME_ACTION_UNSPECIFIED
+                        && keyCode == KeyEvent.KEYCODE_UNKNOWN && keyAction == -1);
+        boolean enterReleased = (keyCode == KeyEvent.KEYCODE_ENTER
+                        || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
                 && keyAction == KeyEvent.ACTION_UP;
         return imeAction || enterReleased;
     }
@@ -648,9 +695,7 @@ public class MobileSearchActivity extends MobileActivity
     // the first back dismisses the overlay instead of leaving the screen (YouTube-style).
     private void handleBack() {
         if (mSuggestions.getVisibility() == View.VISIBLE && !mVideos.isEmpty()) {
-            hideKeyboard();
-            mSearchInput.clearFocus();
-            mSuggestions.setVisibility(View.GONE);
+            dismissSuggestions();
             return;
         }
         finish();
@@ -916,6 +961,7 @@ public class MobileSearchActivity extends MobileActivity
                 // and show the user's search history right away (the focus listener only
                 // fires on focus CHANGES, so ask explicitly too — the load is deduped by
                 // the suggest endpoint being idempotent for the same query).
+                mEditingQuery = true;
                 setQueryText("");
                 showKeyboard();
                 loadSearchTags("");

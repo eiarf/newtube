@@ -32,4 +32,16 @@ public class MobileSearchSubmitTest {
         assertFalse(MobileSearchActivity.isSearchSubmission(
                 EditorInfo.IME_NULL, KeyEvent.KEYCODE_A, KeyEvent.ACTION_UP));
     }
+
+    @Test
+    public void acceptsUnspecifiedImeEditorActionWithoutKeyEvent() {
+        assertTrue(MobileSearchActivity.isSearchSubmission(
+                EditorInfo.IME_ACTION_UNSPECIFIED, KeyEvent.KEYCODE_UNKNOWN, -1));
+    }
+
+    @Test
+    public void acceptsNumpadEnterOnKeyUp() {
+        assertTrue(MobileSearchActivity.isSearchSubmission(
+                EditorInfo.IME_NULL, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.ACTION_UP));
+    }
 }
