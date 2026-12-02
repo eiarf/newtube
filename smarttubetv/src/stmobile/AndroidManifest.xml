@@ -22,6 +22,46 @@
           xmlns:tools="http://schemas.android.com/tools"
           tools:ignore="MissingLeanbackLauncher,UnsupportedTvHardware">
 
+    <uses-sdk tools:overrideLibrary="
+        androidx.activity,
+        androidx.activity.ktx,
+        androidx.browser,
+        androidx.core,
+        androidx.core.ktx,
+        androidx.lifecycle.ktx,
+        androidx.lifecycle.lifecycle.viewmodel.anchor,
+        androidx.lifecycle.livedata,
+        androidx.lifecycle.livedata.core,
+        androidx.lifecycle.livedata.core.ktx,
+        androidx.lifecycle.process,
+        androidx.lifecycle.runtime,
+        androidx.lifecycle.service,
+        androidx.lifecycle.viewmodel,
+        androidx.lifecycle.viewmodel.ktx,
+        androidx.lifecycle.viewmodel.savedstate,
+        androidx.media,
+        androidx.media3.common,
+        androidx.media3.container,
+        androidx.media3.database,
+        androidx.media3.datasource,
+        androidx.media3.datasource.okhttp,
+        androidx.media3.decoder,
+        androidx.media3.exoplayer,
+        androidx.media3.exoplayer.dash,
+        androidx.media3.exoplayer.hls,
+        androidx.media3.extractor,
+        androidx.media3.ui,
+        androidx.navigationevent,
+        androidx.savedstate,
+        androidx.savedstate.ktx,
+        androidx.webkit,
+        androidx.work,
+        com.bumptech.glide,
+        com.bumptech.glide.disklrucache,
+        com.bumptech.glide.gifdecoder,
+        com.google.android.material,
+        com.google.net.cronet.okhttptransport" />
+
     <uses-feature
         android:name="android.software.leanback"
         android:required="false"

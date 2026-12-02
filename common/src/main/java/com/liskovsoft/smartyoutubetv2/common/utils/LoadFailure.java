@@ -109,8 +109,8 @@ public final class LoadFailure {
             return true; // can't tell - keep the error-based verdict
         }
 
-        Network active = cm.getActiveNetwork();
+        Network active = com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(cm);
         NetworkCapabilities caps = active != null ? cm.getNetworkCapabilities(active) : null;
-        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        return caps != null && com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(caps);
     }
 }

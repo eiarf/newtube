@@ -265,9 +265,8 @@ public class Media3SourceFactory {
                             System.currentTimeMillis()),
                     (type, bitrate) -> saveMeasuredEstimate(context, type, bitrate), currentType,
                     startupPolicy, androidx.media3.common.util.Clock.DEFAULT);
-            android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
             NetworkTypeObserver.getInstance(context).register(
-                    sBandwidthMeter::onNetworkTypeChanged, mainHandler::post);
+                    sBandwidthMeter::onNetworkTypeChanged);
             NetPath.log(NetPath.context() + " abr-init network=" + networkTypeName(currentType)
                     + " seed=" + sBandwidthMeter.getBitrateEstimate()
                     + " storedSeed=" + (currentSeed > 0 ? currentSeed : "default")
@@ -317,7 +316,7 @@ public class Media3SourceFactory {
         try {
             ConnectivityManager manager = (ConnectivityManager)
                     context.getSystemService(Context.CONNECTIVITY_SERVICE);
-            Network network = manager != null ? manager.getActiveNetwork() : null;
+            Network network = manager != null ? com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(manager) : null;
             NetworkCapabilities caps = network != null
                     ? manager.getNetworkCapabilities(network) : null;
             if (network == null) {
@@ -762,7 +761,7 @@ public class Media3SourceFactory {
         try {
             ConnectivityManager manager = (ConnectivityManager)
                     mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-            Network network = manager != null ? manager.getActiveNetwork() : null;
+            Network network = manager != null ? com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(manager) : null;
             NetworkCapabilities caps = network != null
                     ? manager.getNetworkCapabilities(network) : null;
             if (caps == null) {
@@ -776,7 +775,7 @@ public class Media3SourceFactory {
                     && downKbps <= StartupDeadlinePolicy.PLACEHOLDER_MAX_DOWN_KBPS
                     ? radioGeneration(manager, network) : StartupDeadlinePolicy.RAT_UNKNOWN;
             return new StartupDeadlinePolicy.Evidence(networkKey,
-                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                    com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(caps),
                     caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL),
                     downKbps, mBandwidthMeter.measuredBitrate(), cellular, rat);
         } catch (RuntimeException e) {

@@ -2687,10 +2687,10 @@ public class MobileBrowseActivity extends MobileActivity
             return true; // can't tell - keep the neutral wording
         }
 
-        android.net.Network active = cm.getActiveNetwork();
+        android.net.Network active = com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(cm);
         android.net.NetworkCapabilities caps = active != null ? cm.getNetworkCapabilities(active) : null;
         return caps != null
-                && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                && com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(caps);
     }
 
     private String getCurrentSectionTitle() {

@@ -1027,9 +1027,9 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return true; // can't tell - keep the exception-based verdict
         }
 
-        Network active = cm.getActiveNetwork();
+        Network active = com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(cm);
         NetworkCapabilities caps = active != null ? cm.getNetworkCapabilities(active) : null;
-        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        return caps != null && com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(caps);
     }
 
     private static boolean hasConnectivityMarker(Throwable error) {
@@ -1145,10 +1145,10 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
         // that isn't VALIDATED) the disconnect edge already happened - fire on the next validation.
         // If it is already validated, wait for validation loss/restore or a different default
         // network. Replaying this same healthy network must not bypass the timer's retry budget.
-        Network active = cm.getActiveNetwork();
+        Network active = com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(cm);
         NetworkCapabilities activeCaps = active != null ? cm.getNetworkCapabilities(active) : null;
         boolean seedDisconnected = seedsDisconnected(observedOffline,
-                activeCaps != null && activeCaps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
+                activeCaps != null && com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(activeCaps));
         NetPath.log(NetPath.context() + " recovery-network-arm seedDisconnected="
                 + (seedDisconnected ? "y" : "n") + " observedOffline=" + (observedOffline ? "y" : "n")
                 + ' ' + NetPath.networkSnapshot(context));

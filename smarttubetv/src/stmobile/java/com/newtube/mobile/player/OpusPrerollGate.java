@@ -3,7 +3,7 @@ package com.newtube.mobile.player;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MimeTypes;
-import androidx.media3.container.OpusUtil;
+import androidx.media3.extractor.OpusUtil;
 
 /**
  * NEWTUBE(opus-preroll): which Opus input packets the audio renderer may drop before the decoder

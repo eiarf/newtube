@@ -11,9 +11,6 @@ import androidx.media3.common.Player;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.MediaSource;
-import androidx.media3.exoplayer.source.preload.DefaultPreloadManager;
-import androidx.media3.exoplayer.source.preload.PreloadException;
-import androidx.media3.exoplayer.source.preload.PreloadManagerListener;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
@@ -74,16 +71,6 @@ final class Media3NextPreloader {
     @Nullable private Slot mAdopting;
     private boolean mTransitioning;
     private boolean mReleased;
-
-    Media3NextPreloader(DefaultPreloadManager.Builder builder, DefaultTrackSelector foregroundSelector,
-            DefaultTrackSelector preloadSelector, Supplier<ExoPlayer> player,
-            Consumer<MediaSource> discardSource) {
-        this(() -> createEngine(builder),
-                () -> canLoad(player.get(), foregroundSelector),
-                () -> copyTrackParameters(foregroundSelector, preloadSelector),
-                discardSource, new Handler(Looper.getMainLooper()), SystemClock::elapsedRealtime);
-        mReleaseUnbuiltSelector = preloadSelector::release;
-    }
 
     /** Injects only scheduling/player observations, so lifecycle tests need no decoder or network. */
     Media3NextPreloader(EngineFactory engineFactory, Supplier<Boolean> canLoad,
@@ -322,47 +309,6 @@ final class Media3NextPreloader {
         // A fully buffered short tail needs no foreground network, even when <10 seconds remain.
         return bufferedMs / speed >= MIN_FOREGROUND_BUFFER_MS
                 || (remainingMs > 0 && bufferedMs >= remainingMs);
-    }
-
-    private static Engine createEngine(DefaultPreloadManager.Builder builder) {
-        DefaultPreloadManager manager = builder.build();
-        return new Engine() {
-            @Nullable private PreloadManagerListener listener;
-            @Nullable private MediaItem currentItem;
-
-            @Override public MediaSource add(MediaSource source, Events events) {
-                if (listener != null) {
-                    manager.removeListener(listener);
-                }
-                MediaItem expectedItem = source.getMediaItem();
-                currentItem = expectedItem;
-                listener = new PreloadManagerListener() {
-                    @Override public void onCompleted(MediaItem item) {
-                        if (expectedItem.equals(item)) events.onCompleted();
-                    }
-                    @Override public void onError(PreloadException error) {
-                        if (expectedItem.equals(error.mediaItem)) events.onError();
-                    }
-                };
-                manager.addListener(listener);
-                manager.add(source, 0);
-                MediaSource wrapped = manager.getMediaSource(source.getMediaItem());
-                if (wrapped == null) {
-                    throw new IllegalStateException("Missing preload source");
-                }
-                manager.invalidate();
-                return wrapped;
-            }
-            @Override public void remove(MediaSource source) {
-                if (source.getMediaItem().equals(currentItem) && listener != null) {
-                    manager.removeListener(listener);
-                    listener = null;
-                    currentItem = null;
-                }
-                manager.remove(source.getMediaItem());
-            }
-            @Override public void release() { manager.release(); }
-        };
     }
 
     private static final class Slot {

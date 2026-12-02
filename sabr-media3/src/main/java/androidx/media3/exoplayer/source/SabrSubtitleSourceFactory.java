@@ -27,13 +27,13 @@ public final class SabrSubtitleSourceFactory {
     public static MediaSource create(DataSource.Factory transport, Format format, Uri uri) {
         DefaultSubtitleParserFactory parsers = new DefaultSubtitleParserFactory();
         if (!parsers.supportsFormat(format)) throw new IllegalArgumentException("Unsupported sidecar format");
+        Format cueFormat = format.buildUpon()
+                .setSampleMimeType(MimeTypes.APPLICATION_MEDIA3_CUES)
+                .setCodecs(format.sampleMimeType)
+                .setCueReplacementBehavior(parsers.getCueReplacementBehavior(format))
+                .build();
         return new ProgressiveMediaSource.Factory(transport,
-                () -> new Extractor[]{new SubtitleExtractor(parsers.create(format), null)})
-                .enableLazyLoadingWithSingleTrack(SubtitleExtractor.TRACK_ID,
-                        format.buildUpon().setSampleMimeType(MimeTypes.APPLICATION_MEDIA3_CUES)
-                                .setCodecs(format.sampleMimeType)
-                                .setCueReplacementBehavior(parsers.getCueReplacementBehavior(format)).build())
-                .setLoadOnlySelectedTracks(true)
+                () -> new Extractor[]{new SubtitleExtractor(parsers.create(format), cueFormat)})
                 .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(0) {
                     @Override public long getRetryDelayMsFor(LoadErrorInfo error) { return C.TIME_UNSET; }
                 })

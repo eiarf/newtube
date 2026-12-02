@@ -101,7 +101,7 @@ final class OpenPhaseLog implements AnalyticsListener {
 
     @Override
     public void onLoadStarted(EventTime eventTime, LoadEventInfo loadEventInfo,
-            MediaLoadData mediaLoadData, int retryCount) {
+            MediaLoadData mediaLoadData) {
         if (!mArmed) {
             return;
         }
@@ -148,7 +148,6 @@ final class OpenPhaseLog implements AnalyticsListener {
                 + " loadMs=" + loadEventInfo.loadDurationMs + " bytes=" + loadEventInfo.bytesLoaded);
     }
 
-    @Override
     public void onRendererReadyChanged(EventTime eventTime, int rendererIndex, int rendererTrackType,
             boolean isRendererReady) {
         if (!mArmed || !isRendererReady) {

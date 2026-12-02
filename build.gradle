@@ -46,8 +46,67 @@ subprojects { p ->
     }
 }
 
+// ANDROID5: Cronet 119.6045.31 (last Cronet line whose native .so supports API <= 21) shipped all
+// three AARs with package="org.chromium.net" in AndroidManifest.xml, which AGP 9 rejects as
+// duplicate namespaces. Materialize patched copies with distinct manifest packages in build/cronet119.
+def cronetPatchedRepo = file("${buildDir}/cronet119")
+def prepareCronetPatchedRepo = { String ver ->
+    def marker = new File(cronetPatchedRepo, "org/chromium/net-patched/cronet-embedded/${ver}/cronet-embedded-${ver}.aar")
+    if (marker.exists()) return
+    def cfg = rootProject.configurations.detachedConfiguration(
+            rootProject.dependencies.create("org.chromium.net:cronet-api:${ver}@aar"),
+            rootProject.dependencies.create("org.chromium.net:cronet-common:${ver}@aar"),
+            rootProject.dependencies.create("org.chromium.net:cronet-embedded:${ver}@aar")
+    )
+    cfg.transitive = false
+    rootProject.repositories.google()
+    rootProject.repositories.mavenCentral()
+    def files = cfg.resolve()
+    ['cronet-api': 'cronet_api', 'cronet-common': 'cronet_common', 'cronet-embedded': 'cronet_embedded'].each { art, pkgSuffix ->
+        def src = files.find { it.name == "${art}-${ver}.aar" }
+        def outDir = new File(cronetPatchedRepo, "org/chromium/net-patched/${art}/${ver}")
+        outDir.mkdirs()
+        def dst = new File(outDir, "${art}-${ver}.aar")
+        new java.util.zip.ZipFile(src).withCloseable { zf ->
+            new java.util.zip.ZipOutputStream(new FileOutputStream(dst)).withCloseable { zos ->
+                zf.entries().each { ze ->
+                    zos.putNextEntry(new java.util.zip.ZipEntry(ze.name))
+                    if (ze.name == 'AndroidManifest.xml') {
+                        def xml = zf.getInputStream(ze).getText('UTF-8')
+                                .replace('package="org.chromium.net"', "package=\"org.chromium.net.${pkgSuffix}\"")
+                        zos.write(xml.getBytes('UTF-8'))
+                    } else {
+                        zf.getInputStream(ze).withCloseable { is -> zos << is }
+                    }
+                    zos.closeEntry()
+                }
+            }
+        }
+        def depsXml = art == 'cronet-embedded' ? """
+  <dependencies>
+    <dependency><groupId>org.chromium.net-patched</groupId><artifactId>cronet-api</artifactId><version>${ver}</version></dependency>
+    <dependency><groupId>org.chromium.net-patched</groupId><artifactId>cronet-common</artifactId><version>${ver}</version></dependency>
+  </dependencies>""" : (art == 'cronet-common' ? """
+  <dependencies>
+    <dependency><groupId>org.chromium.net-patched</groupId><artifactId>cronet-api</artifactId><version>${ver}</version></dependency>
+  </dependencies>""" : '')
+        new File(outDir, "${art}-${ver}.pom").setText("""<?xml version="1.0" encoding="UTF-8"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+    xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.chromium.net-patched</groupId>
+  <artifactId>${art}</artifactId>
+  <version>${ver}</version>
+  <packaging>aar</packaging>${depsXml}
+</project>
+""", 'UTF-8')
+    }
+}
+prepareCronetPatchedRepo(project.ext.cronetApiVersion)
+
 allprojects {
     repositories {
+        maven { url = cronetPatchedRepo.toURI() }
         google()
         mavenCentral()
         maven { url = uri('https://jitpack.io') }
@@ -74,7 +133,32 @@ allprojects {
         // DOWN would risk runtime NoSuchMethodError inside media3. Plain max-version resolution
         // now applies. The multidex force is gone too (minSdk 24 = native multidex).
         // Downgrade Cronet version for cronet-okhttp
-        resolutionStrategy.force 'org.chromium.net:cronet-api:' + cronetApiVersion
+        resolutionStrategy.dependencySubstitution {
+            substitute module('org.chromium.net:cronet-api') using module("org.chromium.net-patched:cronet-api:${cronetApiVersion}")
+            substitute module('org.chromium.net:cronet-common') using module("org.chromium.net-patched:cronet-common:${cronetApiVersion}")
+            substitute module('org.chromium.net:cronet-embedded') using module("org.chromium.net-patched:cronet-embedded:${cronetApiVersion}")
+        }
+        // ANDROID5: keep AndroidX on the newest API 19/21-supporting releases so transitive deps
+        // don't pull API-23-only core/activity/lifecycle/savedstate.
+        resolutionStrategy.force 'androidx.core:core:' + kotlinCoreXVersion
+        resolutionStrategy.force 'androidx.core:core-ktx:' + kotlinCoreXVersion
+        resolutionStrategy.force 'androidx.activity:activity:' + activityXVersion
+        resolutionStrategy.force 'androidx.activity:activity-ktx:' + activityXVersion
+        resolutionStrategy.force 'androidx.fragment:fragment:' + fragmentXVersion
+        resolutionStrategy.force 'androidx.fragment:fragment-ktx:' + fragmentXVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-runtime:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-runtime-android:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-runtime-ktx:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-common:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-viewmodel:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-viewmodel-ktx:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-viewmodel-savedstate:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-livedata:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-livedata-core:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-process:' + liveDataVersion
+        resolutionStrategy.force 'androidx.lifecycle:lifecycle-service:' + liveDataVersion
+        resolutionStrategy.force 'androidx.savedstate:savedstate:1.2.1'
+        resolutionStrategy.force 'androidx.savedstate:savedstate-ktx:1.2.1'
         // NEWTUBE(phone-only): the androidx.leanback/androidx.fragment global excludes that
         // shadowed the modded :leanback-1.0.0/:fragment-1.1.0 modules are gone with the TV UI.
         // Stock androidx.fragment 1.1.0 resolves transitively (same version as the mod was).

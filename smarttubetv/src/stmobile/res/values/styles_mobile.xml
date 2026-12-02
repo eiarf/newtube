@@ -53,7 +53,7 @@
              flashes in the status bar until the runtime chrome in MobileActivity lands). -->
         <item name="android:statusBarColor">?attr/newtubeColorBackground</item>
         <item name="android:navigationBarColor">?attr/newtubeColorNavigationBar</item>
-        <item name="android:windowLightStatusBar">@bool/mobile_light_system_bars</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">@bool/mobile_light_system_bars</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/mobile_light_system_bars</item>
         <!-- Edge-to-edge (transparent bars, content underneath) is forced from targetSdk 35 on,
              which no-ops the fitted opaque #0F0F0F bars painted above. This attr opts out - but
@@ -242,12 +242,12 @@
         <!-- NEWTUBE(theme): the status bar sits over the black video band in both themes
              (applySystemBarsForOrientation), so its icons stay light; so do those of the sheets
              opened over the video. The navigation bar follows the page (Theme.NewTube). -->
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.NewTube.BottomSheetDialog.Player</item>
     </style>
 
     <style name="ThemeOverlay.NewTube.BottomSheetDialog.Player">
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
     </style>
 
     <!-- NEWTUBE(theme): android:theme of the player's video area (and the mini player), so the

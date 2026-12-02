@@ -113,9 +113,6 @@ final class MeteredBufferLoadControl implements LoadControl {
     @Override
     public boolean shouldContinueLoading(Parameters parameters) {
         boolean delegateContinues = mDelegate.shouldContinueLoading(parameters);
-        if (parameters.playerId == PlayerId.PRELOAD) {
-            return delegateContinues; // the preload sample target is 2 s; not this policy's business
-        }
 
         PlaybackTally tally = tallyFor(parameters.playerId);
         tally.advance(parameters, mRealtimeMs.getAsLong());
@@ -223,9 +220,12 @@ final class MeteredBufferLoadControl implements LoadControl {
     }
 
     @Override
-    public void onTracksSelected(Parameters parameters, TrackGroupArray trackGroups,
+    public void onTracksSelected(PlayerId playerId, Timeline timeline,
+            MediaSource.MediaPeriodId mediaPeriodId,
+            androidx.media3.exoplayer.Renderer[] renderers, TrackGroupArray trackGroups,
             ExoTrackSelection[] trackSelections) {
-        mDelegate.onTracksSelected(parameters, trackGroups, trackSelections);
+        mDelegate.onTracksSelected(playerId, timeline, mediaPeriodId, renderers, trackGroups,
+                trackSelections);
     }
 
     @Override
@@ -241,8 +241,8 @@ final class MeteredBufferLoadControl implements LoadControl {
     }
 
     @Override
-    public Allocator getAllocator(PlayerId playerId) {
-        return mDelegate.getAllocator(playerId);
+    public Allocator getAllocator() {
+        return mDelegate.getAllocator();
     }
 
     @Override
@@ -258,12 +258,5 @@ final class MeteredBufferLoadControl implements LoadControl {
     @Override
     public boolean shouldStartPlayback(Parameters parameters) {
         return mDelegate.shouldStartPlayback(parameters);
-    }
-
-    @Override
-    public boolean shouldContinuePreloading(PlayerId playerId, Timeline timeline,
-            MediaSource.MediaPeriodId mediaPeriodId, long bufferedDurationUs) {
-        return mDelegate.shouldContinuePreloading(playerId, timeline, mediaPeriodId,
-                bufferedDurationUs);
     }
 }

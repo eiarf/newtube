@@ -48,20 +48,9 @@ final class OpusPrerollAudioRenderer extends MediaCodecAudioRenderer {
     }
 
     @Override
-    protected void onPositionReset(long positionUs, boolean joining,
-            boolean sampleStreamIsResetToKeyFrame) throws ExoPlaybackException {
-        super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame);
-        // MediaCodecRenderer flushes (or re-creates) the decoder only for a key-frame reset; any
-        // other reset keeps a running decoder that must see every packet.
-        report(mGate.onPositionReset(positionUs, sampleStreamIsResetToKeyFrame));
-    }
-
-    @Override
-    protected boolean shouldSkipDecoderInputBuffer(DecoderInputBuffer buffer) {
-        Format codecFormat = getCodecInputFormat();
-        return mGate.shouldSkip(codecFormat != null ? codecFormat.sampleMimeType : null,
-                getLastResetPositionUs(), buffer.timeUs, buffer.isEndOfStream())
-                || super.shouldSkipDecoderInputBuffer(buffer);
+    protected void onPositionReset(long positionUs, boolean joining) throws ExoPlaybackException {
+        super.onPositionReset(positionUs, joining);
+        mGate.onPositionReset(positionUs, false);
     }
 
     @Override

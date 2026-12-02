@@ -412,16 +412,20 @@ public abstract class MobileActivity extends MotherActivity {
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
 
-        window.setStatusBarColor(ThemeMode.color(this, R.attr.newtubeColorBackground));
+        boolean lightTheme = ThemeMode.isLight(this);
+        boolean darkStatusIcons = lightTheme && Build.VERSION.SDK_INT >= 23 && !isStatusBarOverDarkContent();
+        boolean darkNavigationIcons = lightTheme && Build.VERSION.SDK_INT >= 27;
+
+        // ANDROID5: API 21-22 cannot draw dark status icons (SYSTEM_UI_FLAG_LIGHT_STATUS_BAR is API 23+),
+        // so keep the status bar black in light mode (same reason navigation bar stays black below API 27).
+        window.setStatusBarColor((lightTheme && Build.VERSION.SDK_INT < 23)
+                ? android.graphics.Color.BLACK : ThemeMode.color(this, R.attr.newtubeColorBackground));
         // NEWTUBE(theme): the page colour, except black below Android 8.1 in the light theme -
         // those can't draw dark navigation buttons (mobile_color_navigation_bar).
         window.setNavigationBarColor(ThemeMode.color(this, R.attr.newtubeColorNavigationBar));
 
         // NEWTUBE(theme): dark icons over the light theme's white bars, light ones over the dark
         // theme's (and over the player's black status band in both - isStatusBarOverDarkContent).
-        boolean lightTheme = ThemeMode.isLight(this);
-        boolean darkStatusIcons = lightTheme && !isStatusBarOverDarkContent();
-        boolean darkNavigationIcons = lightTheme && Build.VERSION.SDK_INT >= 27;
         int legacyFlags = View.SYSTEM_UI_FLAG_VISIBLE;
         if (darkStatusIcons) {
             legacyFlags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;

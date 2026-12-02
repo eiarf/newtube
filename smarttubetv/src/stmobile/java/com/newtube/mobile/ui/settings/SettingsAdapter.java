@@ -104,7 +104,9 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     @Override
     public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
-        holder.itemView.setForeground(null); // a search result's highlight, if it was still glowing
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            holder.itemView.setForeground(null); // a search result's highlight, if it was still glowing
+        }
     }
 
 

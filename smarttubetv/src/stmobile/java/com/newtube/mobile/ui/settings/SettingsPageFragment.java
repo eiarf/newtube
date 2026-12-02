@@ -128,7 +128,7 @@ public final class SettingsPageFragment extends Fragment implements SettingsAdap
 
     /** Android Settings' way of showing where a search result is: the row lights up, then fades. */
     private void glow(@NonNull String title) {
-        if (getContext() == null || mList == null) {
+        if (android.os.Build.VERSION.SDK_INT < 23 || getContext() == null || mList == null) {
             return;
         }
         RecyclerView.ViewHolder holder = mList.findViewHolderForAdapterPosition(mAdapter.indexOf(title));

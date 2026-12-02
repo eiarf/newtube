@@ -124,7 +124,7 @@ final class MeteredNetworkMonitor {
         final ConnectivityManager cm = manager;
         registerDataSaverReceiver(context, cm);
         try {
-            update(isMetered(cm.getNetworkCapabilities(cm.getActiveNetwork())), "start");
+            update(isMetered(cm.getNetworkCapabilities(com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(cm))), "start");
             com.liskovsoft.smartyoutubetv2.common.utils.ApiCompat.registerDefaultNetworkCallback(cm, new ConnectivityManager.NetworkCallback() {
                 @Nullable private Network mCurrent;
 

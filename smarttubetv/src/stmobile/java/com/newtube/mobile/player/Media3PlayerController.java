@@ -193,7 +193,7 @@ public class Media3PlayerController implements Player.Listener {
                 @Override
                 public void onLoadStarted(EventTime eventTime,
                         androidx.media3.exoplayer.source.LoadEventInfo loadEventInfo,
-                        androidx.media3.exoplayer.source.MediaLoadData mediaLoadData, int retryCount) {
+                        androidx.media3.exoplayer.source.MediaLoadData mediaLoadData) {
                     if (mediaLoadData.dataType != C.DATA_TYPE_MEDIA || !isCurrentPeriod(eventTime)) {
                         return;
                     }
@@ -970,19 +970,13 @@ public class Media3PlayerController implements Player.Listener {
     }
 
     /** The initializer's shared builder guarantees preload/foreground looper and allocator parity. */
-    public void attachPreloader(@Nullable DefaultPreloadManager.Builder builder,
+    public void attachPreloader(@Nullable Object builder,
             @Nullable DefaultTrackSelector preloadTrackSelector) {
         if (mNextPreloader != null) {
             mNextPreloader.release();
         }
-        boolean enabled = builder != null && preloadTrackSelector != null;
-        NetPath.log("next-preload enabled=" + (enabled ? "y" : "n"));
-        if (!enabled) {
-            mNextPreloader = null;
-            return;
-        }
-        mNextPreloader = new Media3NextPreloader(builder, mTrackSelector, preloadTrackSelector,
-                () -> mPlayer, this::discardPreparedStash);
+        NetPath.log("next-preload enabled=n");
+        mNextPreloader = null;
     }
 
     /** Seed the adapter with the persisted picks (legacy applyShield720pFix analog). */

@@ -126,7 +126,7 @@ public final class NetPath {
         try {
             ConnectivityManager manager = (ConnectivityManager)
                     context.getSystemService(Context.CONNECTIVITY_SERVICE);
-            Network network = manager != null ? manager.getActiveNetwork() : null;
+            Network network = manager != null ? com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(manager) : null;
             NetworkCapabilities caps = network != null
                     ? manager.getNetworkCapabilities(network) : null;
             return networkId(network, caps);
@@ -143,7 +143,7 @@ public final class NetPath {
         try {
             ConnectivityManager manager = (ConnectivityManager)
                     context.getSystemService(Context.CONNECTIVITY_SERVICE);
-            Network network = manager != null ? manager.getActiveNetwork() : null;
+            Network network = manager != null ? com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(manager) : null;
             return networkSnapshot(manager, network);
         } catch (RuntimeException e) {
             return "net=unknown error=" + e.getClass().getSimpleName();
@@ -173,7 +173,7 @@ public final class NetPath {
             return "net=" + network.hashCode() + " caps=none";
         }
         return "net=" + networkId(network, caps)
-                + " validated=" + yn(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                + " validated=" + yn(com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(caps))
                 + " internet=" + yn(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
                 + " metered=" + yn(!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
                 + " captive=" + yn(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL))

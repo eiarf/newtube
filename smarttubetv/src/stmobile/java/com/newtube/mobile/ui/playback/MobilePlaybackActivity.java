@@ -9052,7 +9052,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         @Override
         public void onLoadStarted(EventTime eventTime, androidx.media3.exoplayer.source.LoadEventInfo loadEventInfo,
-                androidx.media3.exoplayer.source.MediaLoadData mediaLoadData, int retryCount) {
+                androidx.media3.exoplayer.source.MediaLoadData mediaLoadData) {
             log("load[S]", loadEventInfo, mediaLoadData, null);
         }
 

@@ -309,7 +309,7 @@ android {
             // arch-"n" launcher mark (Catalan for "arch"). This ID is permanent once released;
             // do not couple it to the marketing name. See docs/gtm + the legal-risk memo.
             applicationId "io.github.aleixrodriala.arc"
-            minSdk = 23 // ANDROID6: media3 1.10.x floor is 23; 24 = project-wide minimum
+            minSdk = 21 // ANDROID5: Android 5.0 (Lollipop / API 21) minimum
             targetSdk = project.ext.targetSdkVersion
             // NewTube versions independently of upstream SmartTube (defaultConfig carries the
             // fork-point 31.97/2387). versionCode starts at 10000 - above upstream's code so

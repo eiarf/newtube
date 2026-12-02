@@ -98,7 +98,7 @@ public class Media3PlayerInitializer {
 
     private final Context mContext;
     private final int mMaxBufferBytes;
-    @Nullable private DefaultPreloadManager.Builder mPreloadManagerBuilder;
+    @Nullable private Object mPreloadManagerBuilder;
     @Nullable private DefaultTrackSelector mPreloadTrackSelector;
 
     public Media3PlayerInitializer(Context context) {
@@ -304,22 +304,12 @@ public class Media3PlayerInitializer {
                         startAfterRebufferMs)
                 .setBackBuffer(BACK_BUFFER_MS, /* retainBackBufferFromKeyframe= */ true)
                 .setTargetBufferBytes(targetBufferBytes)
-                // Separate from the foreground budget. The sample target is only two seconds;
-                // this is its allocation backstop (an in-flight segment can finish above it).
-                .setPlayerTargetBufferBytes(PlayerId.PRELOAD.name, 4 * MB)
-                // The byte cap above is a memory BACKSTOP only: without this flag the loader stops
-                // at the byte target even below the preset's min (on 2-3GB devices the RAM clamp
-                // binds before the time target -> shorter real buffer -> more rebuffers). With it,
-                // the time thresholds always win; the byte cap only guards pathological memory use.
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
     }
 
     public ExoPlayer createPlayer(DefaultTrackSelector trackSelector, BandwidthMeter bandwidthMeter) {
-        boolean enablePreloading = (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.DEBUG
-                || com.liskovsoft.smartyoutubetv2.tv.BuildConfig.BENCHMARK)
-                && "1".equals(DebugMediaShaper.prop("debug.arc.next_media_preload"));
-        return createPlayer(trackSelector, bandwidthMeter, enablePreloading);
+        return createPlayer(trackSelector, bandwidthMeter, false);
     }
 
     /** The debug-only offline fixture opts in explicitly without altering any global property. */
@@ -335,15 +325,9 @@ public class Media3PlayerInitializer {
                 // (replaces the legacy BlacklistMediaCodecSelector's job for the common cases).
                 .setEnableDecoderFallback(true);
 
-        // Media3 1.10.1 leaves both parts of deadline-based playback scheduling disabled. The
-        // renderer flag supplies video deadlines on async decoders (the default on API 31+);
-        // the player flag consumes those deadlines instead of polling at a fixed interval.
-        // Keep this a same-build CPU/drop-frame experiment until measured across the Pixel flows.
         boolean dynamicScheduling = com.liskovsoft.smartyoutubetv2.tv.BuildConfig.DEBUG
                 && "1".equals(DebugMediaShaper.prop("debug.arc.dynamic_scheduling"));
-        renderersFactory.setEnableMediaCodecVideoRendererDurationToProgressUs(dynamicScheduling);
-        NetPath.log("player-scheduling dynamic=" + (dynamicScheduling ? "y" : "n")
-                + " video-deadlines=" + (dynamicScheduling ? "y" : "n"));
+        NetPath.log("player-scheduling dynamic=" + (dynamicScheduling ? "y" : "n"));
 
         ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(mContext)
                 .setRenderersFactory(renderersFactory)
@@ -351,38 +335,9 @@ public class Media3PlayerInitializer {
                 .setLoadControl(loadControl)
                 .setBandwidthMeter(bandwidthMeter)
                 .experimentalSetDynamicSchedulingEnabled(dynamicScheduling);
-        if (!enablePreloading) {
-            // A disabled prototype must not add a second selector or manager builder to TTFF.
-            ExoPlayer player = playerBuilder.build();
-            setupAudio(player);
-            keepCodecsAcrossOpens(player);
-            return player;
-        }
-
-        // A loaded PreloadMediaSource can transfer its sample queues only on the SAME playback
-        // looper and allocator. Build both owners from one builder, while keeping their mutable
-        // selectors independent: the first factory request creates foreground, the second preload.
-        mPreloadTrackSelector = createTrackSelector();
-        DefaultTrackSelector preloadTrackSelector = mPreloadTrackSelector;
-        boolean[] foregroundSelectorReturned = {false};
-        mPreloadManagerBuilder = new DefaultPreloadManager.Builder(mContext,
-                rank -> DefaultPreloadManager.PreloadStatus.specifiedRangeLoaded(
-                        0, Media3NextPreloader.TARGET_DURATION_MS))
-                .setRenderersFactory(renderersFactory)
-                .setTrackSelectorFactory(context -> {
-                    if (!foregroundSelectorReturned[0]) {
-                        foregroundSelectorReturned[0] = true;
-                        return trackSelector;
-                    }
-                    return preloadTrackSelector;
-                })
-                .setLoadControl(loadControl)
-                .setBandwidthMeter(bandwidthMeter);
-        ExoPlayer player = mPreloadManagerBuilder.buildExoPlayer(playerBuilder);
-
+        ExoPlayer player = playerBuilder.build();
         setupAudio(player);
         keepCodecsAcrossOpens(player);
-
         return player;
     }
 
@@ -423,9 +378,10 @@ public class Media3PlayerInitializer {
         NetPath.log("player-codec keep-across-opens=" + (keep ? "y" : "n"));
     }
 
-    /** Always on in release; debug/benchmark builds can compare with {@code debug.arc.keep_codec=0}. */
+    /** Always on in release (API 23+, where MediaCodec.setOutputSurface exists); off on API 21-22. */
     static boolean keepCodecsEnabled() {
-        return !((com.liskovsoft.smartyoutubetv2.tv.BuildConfig.DEBUG
+        return android.os.Build.VERSION.SDK_INT >= 23
+                && !((com.liskovsoft.smartyoutubetv2.tv.BuildConfig.DEBUG
                 || com.liskovsoft.smartyoutubetv2.tv.BuildConfig.BENCHMARK)
                 && "0".equals(DebugMediaShaper.prop("debug.arc.keep_codec")));
     }
@@ -514,7 +470,7 @@ public class Media3PlayerInitializer {
 
     /** Valid after createPlayer; the controller owns and releases the built manager. */
     @Nullable
-    public DefaultPreloadManager.Builder getPreloadManagerBuilder() {
+    public Object getPreloadManagerBuilder() {
         return mPreloadManagerBuilder;
     }
 

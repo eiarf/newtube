@@ -95,9 +95,9 @@ final class DefaultNetworkRecoveryCallback extends ConnectivityManager.NetworkCa
             return true;
         }
         try {
-            Network active = cm.getActiveNetwork();
+            Network active = com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(cm);
             NetworkCapabilities caps = active != null ? cm.getNetworkCapabilities(active) : null;
-            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            return caps != null && com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(caps);
         } catch (RuntimeException e) { // restricted OEM builds: don't strand the retry
             return true;
         }
@@ -124,7 +124,7 @@ final class DefaultNetworkRecoveryCallback extends ConnectivityManager.NetworkCa
             return;
         }
         mValidated = capabilities != null
-                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                && com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(capabilities);
         if (!mValidated) {
             mNeedsRecovery = true;
         } else {

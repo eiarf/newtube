@@ -223,7 +223,7 @@ final class MediaPathRouting {
             try {
                 android.net.ConnectivityManager manager = (android.net.ConnectivityManager)
                         context.getSystemService(Context.CONNECTIVITY_SERVICE);
-                android.net.Network active = manager != null ? manager.getActiveNetwork() : null;
+                android.net.Network active = manager != null ? com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(manager) : null;
                 // The id must name this exact Network object (NetPath: transport + ':' + hashCode).
                 if (active == null || !network.equals(NetPath.networkId(context))
                         || !network.endsWith(":" + active.hashCode())) {

@@ -1146,8 +1146,8 @@ public class CronetDataSource extends BaseDataSource implements HttpDataSource {
 
       String url = info.getUrl();
       Map<String, List<String>> headers = info.getAllHeaders();
-      HttpUtil.storeCookiesFromHeaders(url, headers, cookieHandler);
-      String cookieHeaders = HttpUtil.getCookieHeader(url, headers, cookieHandler);
+      storeCookiesFromHeaders(url, headers, cookieHandler);
+      String cookieHeaders = getCookieHeader(url, headers, cookieHandler);
 
       boolean shouldKeepPost =
           keepPostFor302Redirects
@@ -1203,10 +1203,47 @@ public class CronetDataSource extends BaseDataSource implements HttpDataSource {
       if (isClosed) {
         return;
       }
-      HttpUtil.storeCookiesFromHeaders(
+      storeCookiesFromHeaders(
           info.getUrl(), info.getAllHeaders(), CookieHandler.getDefault());
       responseInfo = info;
       operation.open();
+    }
+
+    private static void storeCookiesFromHeaders(
+        String url, Map<String, List<String>> headers, @Nullable CookieHandler cookieHandler) {
+      if (cookieHandler == null) {
+        return;
+      }
+      try {
+        cookieHandler.put(new java.net.URI(url), headers);
+      } catch (Exception e) {
+        androidx.media3.common.util.Log.w("CronetDataSource", "Failed to store cookies", e);
+      }
+    }
+
+    private static String getCookieHeader(
+        String url, Map<String, List<String>> headers, @Nullable CookieHandler cookieHandler) {
+      if (cookieHandler == null) {
+        return "";
+      }
+      try {
+        Map<String, List<String>> cookieMap =
+            cookieHandler.get(new java.net.URI(url), java.util.Collections.emptyMap());
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, List<String>> entry : cookieMap.entrySet()) {
+          if ("Cookie".equalsIgnoreCase(entry.getKey())
+              || "Cookie2".equalsIgnoreCase(entry.getKey())) {
+            for (String v : entry.getValue()) {
+              if (sb.length() > 0) sb.append("; ");
+              sb.append(v);
+            }
+          }
+        }
+        return sb.toString();
+      } catch (Exception e) {
+        androidx.media3.common.util.Log.w("CronetDataSource", "Failed to read cookies", e);
+        return "";
+      }
     }
 
     @Override

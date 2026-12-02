@@ -92,7 +92,7 @@ public final class ApiCompat {
         @Nullable
         private Network active() {
             try {
-                return mCm.getActiveNetwork();
+                return com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(mCm);
             } catch (RuntimeException e) {
                 return null;
             }

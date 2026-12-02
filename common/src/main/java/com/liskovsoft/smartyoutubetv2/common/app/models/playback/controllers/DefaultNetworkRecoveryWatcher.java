@@ -60,9 +60,9 @@ public final class DefaultNetworkRecoveryWatcher {
         Network active;
         boolean seedDisconnected;
         try {
-            active = cm.getActiveNetwork();
+            active = com.liskovsoft.sharedutils.helpers.NetworkCompat.getActiveNetwork(cm);
             NetworkCapabilities caps = active != null ? cm.getNetworkCapabilities(active) : null;
-            seedDisconnected = caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            seedDisconnected = caps == null || !com.liskovsoft.sharedutils.helpers.NetworkCompat.isValidated(caps);
         } catch (RuntimeException e) { // restricted OEM builds
             Log.e(TAG, "Failed to read the default network: %s", e.getMessage());
             return;
